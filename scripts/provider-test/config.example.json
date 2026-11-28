@@ -1,0 +1,65 @@
+{
+  "maxChargeUsdPerRun": 15,
+  "timeoutSecsPerRun": 1800,
+  "posts": [
+    {
+      "label": "ig-5k",
+      "platform": "instagram",
+      "url": "https://www.instagram.com/p/REPLACE_ME/",
+      "expectedComments": 5000
+    },
+    {
+      "label": "tiktok-5k",
+      "platform": "tiktok",
+      "url": "https://www.tiktok.com/@REPLACE_ME/video/0000000000000000000",
+      "expectedComments": 5000
+    }
+  ],
+  "providers": {
+    "apify-official-ig": {
+      "platform": "instagram",
+      "actor": "apify/instagram-comment-scraper",
+      "input": {
+        "directUrls": ["{{url}}"],
+        "resultsLimit": "{{limit}}",
+        "includeNestedComments": true
+      },
+      "fields": {
+        "id": "id",
+        "username": "ownerUsername",
+        "text": "text",
+        "nestedReplies": "replies"
+      }
+    },
+    "apidojo-ig": {
+      "enabled": false,
+      "platform": "instagram",
+      "actor": "apidojo/instagram-comments-scraper",
+      "input": {
+        "startUrls": ["{{url}}"],
+        "maxItems": "{{limit}}"
+      },
+      "fields": {
+        "id": "id",
+        "username": "user.username",
+        "text": "message"
+      }
+    },
+    "clockworks-tiktok": {
+      "platform": "tiktok",
+      "actor": "clockworks/tiktok-comments-scraper",
+      "input": {
+        "postURLs": ["{{url}}"],
+        "commentsPerPost": "{{limit}}",
+        "topLevelCommentsPerPost": "{{limit}}",
+        "maxRepliesPerComment": 100
+      },
+      "fields": {
+        "id": "cid",
+        "username": "uniqueId",
+        "text": "text",
+        "error": "errorCode"
+      }
+    }
+  }
+}
