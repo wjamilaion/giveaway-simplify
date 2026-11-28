@@ -44,5 +44,11 @@ node scripts/provider-test/run.mjs --analyze results/<run>/<file>.json <provider
 
 Add an entry under `providers` in `config.json`: the Apify actor name, its
 input (use `{{url}}` and `{{limit}}` as placeholders), and the field names its
-items use for comment ID, username and text. `apidojo-ig` is included but
-disabled because its listing currently warns against use.
+items use for comment ID, username and text. Set `"enabled": false` on any
+provider you want to skip.
+
+## Free Apify plans give misleading results
+
+Several providers cap or truncate output on a free Apify plan (first page of
+comments only, or 10 items per run). Test on a paid plan, otherwise low
+completeness reflects the plan and not the provider.

@@ -31,18 +31,76 @@
         "nestedReplies": "replies"
       }
     },
-    "apidojo-ig": {
-      "enabled": false,
+    "apidojo-ig-api": {
       "platform": "instagram",
-      "actor": "apidojo/instagram-comments-scraper",
+      "actor": "apidojo/instagram-comments-scraper-api",
       "input": {
         "startUrls": ["{{url}}"],
+        "fetchReplies": true,
         "maxItems": "{{limit}}"
       },
       "fields": {
         "id": "id",
         "username": "user.username",
         "text": "message"
+      }
+    },
+    "memo23-ig": {
+      "platform": "instagram",
+      "actor": "memo23/apify-instagram-comments-scraper",
+      "input": {
+        "startUrls": ["{{url}}"],
+        "maxItems": "{{limit}}",
+        "commentsSortOrder": "recent",
+        "includeReplies": true
+      },
+      "fields": {
+        "id": "pk",
+        "username": "user.username",
+        "text": "text"
+      }
+    },
+    "clappi-ig": {
+      "platform": "instagram",
+      "actor": "clappi/instagram-comments-scraper",
+      "input": {
+        "postUrls": ["{{url}}"],
+        "maxCommentsPerPost": "{{limit}}"
+      },
+      "fields": {
+        "id": "id",
+        "username": "author.username",
+        "text": "text"
+      }
+    },
+    "apidojo-tiktok": {
+      "platform": "tiktok",
+      "actor": "apidojo/tiktok-comments-scraper",
+      "input": {
+        "postURLs": ["{{url}}"],
+        "maxCommentsPerPost": "{{limit}}",
+        "includeReplies": true,
+        "maxItems": "{{limit}}"
+      },
+      "fields": {
+        "id": "id",
+        "username": "user.username",
+        "text": "text"
+      }
+    },
+    "novi-tiktok": {
+      "platform": "tiktok",
+      "actor": "novi/tiktok-comment-api",
+      "input": {
+        "url": "{{url}}",
+        "region": "US",
+        "limit": "{{limit}}",
+        "shouldScrapeReplies": true
+      },
+      "fields": {
+        "id": "cid",
+        "username": "user.unique_id",
+        "text": "text"
       }
     },
     "clockworks-tiktok": {
