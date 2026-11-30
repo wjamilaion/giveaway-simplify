@@ -6,7 +6,7 @@ import { buildPool, DEFAULT_FILTERS, drawWinners, type Filters, parseList, secur
 import { detectPlatform } from '@/lib/providers';
 import type { Comment, Platform, RunStatusResponse, StartRunResponse } from '@/lib/types';
 
-type Source = { kind: 'demo' } | { kind: 'post'; url: string; platform: Platform };
+type Source = { kind: 'demo' } | { kind: 'post'; url: string; platform: Platform; warning?: string };
 
 type FetchState =
   | { phase: 'idle' }
@@ -54,7 +54,7 @@ export function Picker({ apifyConfigured }: { apifyConfigured: boolean }) {
         if (!res.ok || data.error) throw new Error(data.error ?? 'Lost track of the run.');
         if (data.comments) {
           setComments(data.comments);
-          setSource({ kind: 'post', url, platform });
+          setSource({ kind: 'post', url, platform, warning: data.warning });
           setFetchState({ phase: 'idle' });
           return;
         }
@@ -291,6 +291,11 @@ function Giveaway({ comments, source, onReset }: { comments: Comment[]; source: 
             ← Use another post
           </button>
         </div>
+        {source.kind === 'post' && source.warning && (
+          <p role="alert" className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            {source.warning}
+          </p>
+        )}
         <dl className="mt-5 grid grid-cols-3 gap-3">
           <Stat label="Comments" value={comments.length} />
           <Stat label="Commenters" value={stats.users} />

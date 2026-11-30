@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getItems, getRun, TERMINAL } from '@/lib/apify';
+import { getItems, getPlanId, getRun, TERMINAL } from '@/lib/apify';
 import { normalize } from '@/lib/normalize';
 import { PROVIDERS } from '@/lib/providers';
 import { serverConfig } from '@/lib/server-config';
@@ -41,7 +41,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ runId: string }
         error: 'The scraper finished but returned no comments. Check that the post is public and has comments.',
       } satisfies RunStatusResponse);
     }
-    return NextResponse.json({ ...base, comments, stats } satisfies RunStatusResponse);
+    const warning =
+      (await getPlanId(token)) === 'FREE'
+        ? 'The Apify account is on the free plan, which caps how many comments scrapers return and may skip replies. This list is probably incomplete, so don’t use it for a real draw until the account is upgraded.'
+        : undefined;
+    return NextResponse.json({ ...base, comments, stats, warning } satisfies RunStatusResponse);
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 502 });
   }

@@ -90,6 +90,26 @@ export function providerFor(platform: Platform, env: Record<string, string | und
   return key;
 }
 
+// Instagram links come as /p/ID/ or, newer, /username/p/ID/ (also reel, tv).
+const INSTAGRAM_POST = /^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/;
+
+/**
+ * The form of a post URL to hand to a scraper: Instagram links are reduced to
+ * https://www.instagram.com/<kind>/<id>/ with tracking params dropped. Other
+ * links are returned trimmed.
+ */
+export function canonicalPostUrl(raw: string): string {
+  const trimmed = raw.trim();
+  try {
+    const url = new URL(trimmed);
+    if (url.hostname.replace(/^www\.|^m\./, '') === 'instagram.com') {
+      const m = url.pathname.match(INSTAGRAM_POST);
+      if (m) return `https://www.instagram.com/${m[1] === 'reels' ? 'reel' : m[1]}/${m[2]}/`;
+    }
+  } catch {}
+  return trimmed;
+}
+
 /** Work out the platform from a post URL, or return null if it is not a supported post link. */
 export function detectPlatform(raw: string): Platform | null {
   let url: URL;
@@ -100,7 +120,7 @@ export function detectPlatform(raw: string): Platform | null {
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   const host = url.hostname.replace(/^www\.|^m\./, '');
-  if (host === 'instagram.com' && /^\/(p|reel|reels|tv)\/[\w-]+/.test(url.pathname)) return 'instagram';
+  if (host === 'instagram.com' && INSTAGRAM_POST.test(url.pathname)) return 'instagram';
   if (host === 'tiktok.com' && /^\/@[\w.-]+\/(video|photo)\/\d+/.test(url.pathname)) return 'tiktok';
   if (host === 'vm.tiktok.com' || host === 'vt.tiktok.com') return 'tiktok';
   return null;
