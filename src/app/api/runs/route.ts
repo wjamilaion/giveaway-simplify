@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ApifyError, startRun } from '@/lib/apify';
 import { fillTemplate } from '@/lib/normalize';
-import { detectPlatform, providerFor, PROVIDERS } from '@/lib/providers';
+import { canonicalPostUrl, detectPlatform, providerFor, PROVIDERS } from '@/lib/providers';
 import { serverConfig } from '@/lib/server-config';
 import type { StartRunResponse } from '@/lib/types';
 
@@ -22,7 +22,10 @@ export async function POST(req: Request) {
   try {
     const provider = providerFor(platform);
     const { actor, input } = PROVIDERS[provider];
-    const run = await startRun(token, actor, fillTemplate(input, { url, limit: maxComments }), { maxChargeUsd, timeoutSecs });
+    const run = await startRun(token, actor, fillTemplate(input, { url: canonicalPostUrl(url), limit: maxComments }), {
+      maxChargeUsd,
+      timeoutSecs,
+    });
     return NextResponse.json({ runId: run.id, provider, platform } satisfies StartRunResponse);
   } catch (err) {
     const status = err instanceof ApifyError && err.status < 500 ? 502 : 500;

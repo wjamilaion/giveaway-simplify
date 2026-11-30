@@ -24,5 +24,7 @@ export interface RunStatusResponse {
   /** Present only once the run has succeeded. */
   comments?: Comment[];
   stats?: { rawItems: number; errorItems: number; duplicates: number };
+  /** Shown with the results when they may be incomplete. */
+  warning?: string;
   error?: string;
 }

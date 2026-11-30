@@ -66,3 +66,17 @@ export async function getItems(token: string, datasetId: string): Promise<unknow
   }
   return items;
 }
+
+let planCache: { token: string; plan: string | null; at: number } | null = null;
+
+/** The account's plan id (for example "FREE"), cached for 10 minutes. Null if it can't be read. */
+export async function getPlanId(token: string): Promise<string | null> {
+  if (planCache && planCache.token === token && Date.now() - planCache.at < 600_000) return planCache.plan;
+  let plan: string | null = null;
+  try {
+    const res = await api(token, '/users/me');
+    plan = (await res.json())?.data?.plan?.id ?? null;
+  } catch {}
+  planCache = { token, plan, at: Date.now() };
+  return plan;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fillTemplate, normalize } from './normalize';
-import { detectPlatform, providerFor, PROVIDERS } from './providers';
+import { canonicalPostUrl, detectPlatform, providerFor, PROVIDERS } from './providers';
 
 describe('normalize', () => {
   it('flattens nested replies and drops duplicates (official Instagram shape)', () => {
@@ -38,6 +38,8 @@ describe('detectPlatform', () => {
   it.each([
     ['https://www.instagram.com/p/Cx1-ab_/', 'instagram'],
     ['https://instagram.com/reel/abc123/?igsh=x', 'instagram'],
+    ['https://www.instagram.com/nasa/p/Df-NlR0PjmN/', 'instagram'],
+    ['https://www.instagram.com/astro_anil/reel/DgNWTVJhPJX/', 'instagram'],
     ['https://www.tiktok.com/@some.user/video/7301234567890123456', 'tiktok'],
     ['https://vm.tiktok.com/ZMabc/', 'tiktok'],
     ['https://www.instagram.com/someprofile/', null],
@@ -45,6 +47,16 @@ describe('detectPlatform', () => {
     ['not a url', null],
   ])('%s -> %s', (url, expected) => {
     expect(detectPlatform(url)).toBe(expected);
+  });
+});
+
+describe('canonicalPostUrl', () => {
+  it.each([
+    ['https://www.instagram.com/nasa/p/Df-NlR0PjmN/?img_index=1', 'https://www.instagram.com/p/Df-NlR0PjmN/'],
+    ['https://instagram.com/reels/abc123', 'https://www.instagram.com/reel/abc123/'],
+    ['  https://www.tiktok.com/@a/video/1  ', 'https://www.tiktok.com/@a/video/1'],
+  ])('%s -> %s', (url, expected) => {
+    expect(canonicalPostUrl(url)).toBe(expected);
   });
 });
 
