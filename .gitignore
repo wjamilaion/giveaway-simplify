@@ -3,3 +3,7 @@ node_modules/
 .env.*
 scripts/provider-test/config.json
 scripts/provider-test/results/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+!.env.example
