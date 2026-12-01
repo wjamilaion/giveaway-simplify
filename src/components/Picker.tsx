@@ -22,14 +22,26 @@ interface Draw {
 
 const POLL_MS = 4000;
 
-export function Picker({ apifyConfigured }: { apifyConfigured: boolean }) {
+export function Picker({ apifyConfigured, showSetupHint = false }: { apifyConfigured: boolean; showSetupHint?: boolean }) {
   const [url, setUrl] = useState('');
   const [source, setSource] = useState<Source | null>(null);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [fetchState, setFetchState] = useState<FetchState>({ phase: 'idle' });
   const cancelled = useRef(false);
+  const activeRun = useRef<string | null>(null);
 
   const platform = detectPlatform(url);
+
+  // Abort an in-flight run if the visitor closes or leaves the page.
+  useEffect(() => {
+    const onHide = () => stopRun();
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      stopRun();
+    };
+    // stopRun only touches refs, so binding it once is safe.
+  }, []);
 
   async function fetchComments() {
     if (!platform) return;
@@ -45,6 +57,7 @@ export function Picker({ apifyConfigured }: { apifyConfigured: boolean }) {
       const start = await startRes.json();
       if (!startRes.ok) throw new Error(start.error ?? 'Could not start fetching comments.');
       const { runId, provider } = start as StartRunResponse;
+      activeRun.current = runId;
 
       for (;;) {
         await new Promise((r) => setTimeout(r, POLL_MS));
@@ -53,6 +66,7 @@ export function Picker({ apifyConfigured }: { apifyConfigured: boolean }) {
         const data = (await res.json()) as RunStatusResponse;
         if (!res.ok || data.error) throw new Error(data.error ?? 'Lost track of the run.');
         if (data.comments) {
+          activeRun.current = null;
           setComments(data.comments);
           setSource({ kind: 'post', url, platform, warning: data.warning });
           setFetchState({ phase: 'idle' });
@@ -61,19 +75,28 @@ export function Picker({ apifyConfigured }: { apifyConfigured: boolean }) {
         setFetchState((s) => (s.phase === 'running' ? { ...s, status: data.status, costUsd: data.costUsd } : s));
       }
     } catch (err) {
+      activeRun.current = null;
       if (!cancelled.current) setFetchState({ phase: 'error', message: (err as Error).message });
     }
   }
 
-  function loadDemo() {
+  /** Stop polling and abort the paid run on the server, if one is in flight. */
+  function stopRun() {
     cancelled.current = true;
+    const runId = activeRun.current;
+    activeRun.current = null;
+    if (runId) fetch(`/api/runs/${runId}`, { method: 'DELETE', keepalive: true }).catch(() => {});
+  }
+
+  function loadDemo() {
+    stopRun();
     setComments(demoComments());
     setSource({ kind: 'demo' });
     setFetchState({ phase: 'idle' });
   }
 
   function reset() {
-    cancelled.current = true;
+    stopRun();
     setComments(null);
     setSource(null);
     setFetchState({ phase: 'idle' });
@@ -90,8 +113,9 @@ export function Picker({ apifyConfigured }: { apifyConfigured: boolean }) {
           fetchState={fetchState}
           onFetch={fetchComments}
           onDemo={loadDemo}
+          showSetupHint={showSetupHint}
           onCancel={() => {
-            cancelled.current = true;
+            stopRun();
             setFetchState({ phase: 'idle' });
           }}
         />
@@ -108,12 +132,13 @@ function SourceCard(props: {
   setUrl: (v: string) => void;
   platform: Platform | null;
   apifyConfigured: boolean;
+  showSetupHint: boolean;
   fetchState: FetchState;
   onFetch: () => void;
   onDemo: () => void;
   onCancel: () => void;
 }) {
-  const { url, setUrl, platform, apifyConfigured, fetchState, onFetch, onDemo, onCancel } = props;
+  const { url, setUrl, platform, apifyConfigured, showSetupHint, fetchState, onFetch, onDemo, onCancel } = props;
   const running = fetchState.phase === 'running';
   const invalid = url.trim() !== '' && !platform;
 
@@ -163,7 +188,14 @@ function SourceCard(props: {
 
       {!apifyConfigured && (
         <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          Fetching real posts needs <code className="font-mono">APIFY_TOKEN</code> in <code className="font-mono">.env.local</code>. You can try the full flow with demo data.
+          {showSetupHint ? (
+            <>
+              Fetching real posts needs <code className="font-mono">APIFY_TOKEN</code> in <code className="font-mono">.env.local</code>. You can try the full
+              flow with demo data. (Only shown in development.)
+            </>
+          ) : (
+            <>Fetching comments from live posts is temporarily unavailable. You can still try the full flow with demo comments below.</>
+          )}
         </p>
       )}
 

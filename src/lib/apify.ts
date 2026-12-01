@@ -80,3 +80,17 @@ export async function getPlanId(token: string): Promise<string | null> {
   planCache = { token, plan, at: Date.now() };
   return plan;
 }
+
+/** Stop a run so it doesn't keep spending after the visitor cancels. */
+export async function abortRun(token: string, runId: string): Promise<void> {
+  await api(token, `/actor-runs/${encodeURIComponent(runId)}/abort`, { method: 'POST' });
+}
+
+/** Text a visitor can see for a failed Apify call. Details stay in the server log unless `isDev`. */
+export function publicError(err: unknown, isDev: boolean): string {
+  if (isDev) return (err as Error)?.message ?? String(err);
+  if (err instanceof ApifyError && (err.status === 401 || err.status === 402 || err.status === 403)) {
+    return 'Fetching comments is unavailable right now. Please try again later.';
+  }
+  return 'Something went wrong while fetching comments. Please try again in a moment.';
+}
